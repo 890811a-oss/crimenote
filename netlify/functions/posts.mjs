@@ -34,8 +34,8 @@ export function validate(text) {
   return errs;
 }
 
-async function readFile(path) {
-  const r = await gh(`/contents/${encodePath(path)}?ref=${BRANCH}`);
+async function readFile(path, T) {
+  const r = await gh(`/contents/${encodePath(path)}?ref=${BRANCH}`, {}, T);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`github ${r.status}`);
   const j = await r.json();
@@ -43,15 +43,16 @@ async function readFile(path) {
 }
 
 export default async (req, context) => {
-  const deny = requireAuth(req);
+  const { cfg, deny } = await requireAuth(req);
   if (deny) return deny;
+  const T = cfg.token;
   const raw = context?.params?.slug;
   const slug = raw ? decodeURIComponent(raw) : null;
 
   try {
     if (!slug) {
       if (req.method !== 'GET') return json({ error: 'method' }, 405);
-      const r = await gh(`/contents/${DIR}?ref=${BRANCH}`);
+      const r = await gh(`/contents/${DIR}?ref=${BRANCH}`, {}, T);
       if (r.status === 404) return json({ posts: [] });
       if (!r.ok) return json({ error: 'github', status: r.status }, 502);
       const files = (await r.json()).filter((f) => f.type === 'file' && f.name.endsWith('.md'));
@@ -59,7 +60,7 @@ export default async (req, context) => {
       for (let i = 0; i < files.length; i += 8) {
         const part = await Promise.all(
           files.slice(i, i + 8).map(async (f) => {
-            const file = await readFile(f.path);
+            const file = await readFile(f.path, T);
             const { data, body } = splitFile(file.text);
             return { slug: f.name.replace(/\.md$/, ''), sha: file.sha, data, body };
           }),
@@ -73,7 +74,7 @@ export default async (req, context) => {
     const path = `${DIR}/${slug}.md`;
 
     if (req.method === 'GET') {
-      const file = await readFile(path);
+      const file = await readFile(path, T);
       if (!file) return json({ error: 'not_found' }, 404);
       return json({ slug, ...file });
     }
@@ -91,7 +92,7 @@ export default async (req, context) => {
           branch: BRANCH,
           ...(sha ? { sha } : {}),
         }),
-      });
+      }, T);
       const j = await r.json().catch(() => ({}));
       if (!sha && r.status === 422) return json({ error: 'exists' }, 409);
       if (r.status === 409 || (sha && r.status === 422)) return json({ error: 'conflict' }, 409);
@@ -105,7 +106,7 @@ export default async (req, context) => {
       const r = await gh(`/contents/${encodePath(path)}`, {
         method: 'DELETE',
         body: JSON.stringify({ message: `글 삭제: ${slug}`, sha, branch: BRANCH }),
-      });
+      }, T);
       if (!r.ok) return json({ error: 'github', status: r.status }, 502);
       return json({ ok: true });
     }

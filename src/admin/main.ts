@@ -47,7 +47,7 @@ async function api(path: string, method = 'GET', body?: unknown) {
   return data;
 }
 
-const session = { configured: true, loggedIn: false, id: '' };
+const session = { configured: true, loggedIn: false, id: '', source: '' };
 let postsCache: Post[] | null = null;
 async function loadPosts(force = false): Promise<Post[]> {
   if (!postsCache || force) postsCache = (await api('/api/posts')).posts as Post[];
@@ -70,7 +70,7 @@ function errText(e: unknown): string {
     if (d.error === 'exists') return '같은 고유 주소의 글이 이미 있습니다. 주소를 바꿔 주세요.';
     if (d.error === 'conflict') return '다른 곳에서 이 글이 먼저 수정되었습니다. 새로고침 후 다시 시도하세요.';
     if (d.error === 'too_large') return '이미지가 너무 큽니다(3MB 이하).';
-    if (d.error === 'not_configured') return '관리자 설정이 아직 완료되지 않았습니다.';
+    if (d.error === 'not_configured') return '관리자가 아직 만들어지지 않았습니다. 새로고침하세요.';
     if (d.error === 'github') return `깃허브 저장 중 오류가 났습니다(코드 ${d.status}). 토큰 권한을 확인하세요.`;
     return `오류가 발생했습니다 (${e.status})`;
   }
@@ -89,11 +89,13 @@ window.addEventListener('beforeunload', (e) => {
 
 async function route() {
   const h = location.hash || '#/';
+  if (!session.configured) return viewSetup();
   if (!session.loggedIn && h !== '#/login') {
     location.hash = '#/login';
     return;
   }
   if (h === '#/login') return viewLogin();
+  if (h === '#/profile') return viewProfile();
   if (h === '#/' || h === '#') return viewDashboard();
   if (h.startsWith('#/posts')) return viewList(new URLSearchParams(h.split('?')[1] || ''));
   if (h === '#/new') return viewEditor(null);
@@ -105,12 +107,7 @@ async function route() {
 function viewLogin(msg = '') {
   leaveGuard = null;
   document.title = '로그인 ‹ 크라임노트';
-  const setup = !session.configured
-    ? `<div class="login-msg info"><b>관리자 설정이 아직 완료되지 않았습니다.</b><br>
-       Netlify → 크라임노트 프로젝트 → Project configuration → Environment variables 에
-       <code>ADMIN_ID</code>, <code>ADMIN_PASSWORD</code>, <code>GITHUB_TOKEN</code> 3가지를 추가한 뒤
-       Deploys에서 다시 배포하세요.</div>`
-    : '';
+  const setup = '';
   app.innerHTML = `
     <div class="login">
       <div class="login-logo"><span>CN</span></div>
@@ -143,6 +140,8 @@ function viewLogin(msg = '') {
       });
       session.loggedIn = true;
       session.id = r.id;
+      const st = await api('/api/auth').catch(() => ({}));
+      session.source = st.source || '';
       location.hash = '#/';
     } catch (err) {
       const d = err instanceof ApiError ? err.data : {};
@@ -158,6 +157,109 @@ function viewLogin(msg = '') {
   });
 }
 
+// ---------- 최초 관리자 만들기 (워드프레스 설치 화면과 같은 역할) ----------
+function viewSetup() {
+  leaveGuard = null;
+  document.title = '관리자 만들기 ‹ 크라임노트';
+  app.innerHTML = `
+    <div class="login">
+      <div class="login-logo"><span>CN</span></div>
+      <div class="login-msg info" style="width:420px"><b>크라임노트 관리자 만들기</b><br>
+        처음 한 번만 하는 설정입니다. 관리자를 만들면 이 화면은 다시 열리지 않습니다.</div>
+      <div class="login-msg hidden" id="smsg" style="width:420px"></div>
+      <form class="login-box" id="sform" style="width:420px">
+        <label for="sid">사용자명</label>
+        <input type="text" id="sid" autocomplete="username" autocapitalize="off" required placeholder="영문·숫자 3~30자">
+        <label for="spw">비밀번호</label>
+        <input type="password" id="spw" autocomplete="new-password" required placeholder="10자 이상">
+        <label for="spw2">비밀번호 확인</label>
+        <input type="password" id="spw2" autocomplete="new-password" required>
+        <label for="stok">깃허브 토큰</label>
+        <input type="password" id="stok" autocomplete="off" required placeholder="github_pat_...">
+        <p style="font-size:12px;color:var(--wp-muted);line-height:1.6;margin:-8px 0 16px">
+          글을 깃허브에 저장할 때 쓰는 열쇠입니다. 이 토큰이 crimenote 저장소에 쓸 수 있는지 확인한 뒤에만 관리자가 만들어집니다(다른 사람이 먼저 가입하는 것을 막기 위함).<br>
+          토큰이 없으면 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">여기서 만들기</a> — 저장소: crimenote만, 권한: Contents → Read and write
+        </p>
+        <button class="btn btn-primary btn-lg" type="submit" id="sbtn" style="width:100%;justify-content:center">관리자 만들기</button>
+      </form>
+    </div>`;
+  (document.getElementById('sid') as HTMLInputElement).focus();
+  document.getElementById('sform')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const val = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+    const box = document.getElementById('smsg')!;
+    const show = (m: string) => {
+      box.innerHTML = `<b>오류:</b> ${esc(m)}`;
+      box.classList.remove('hidden');
+    };
+    if (val('spw') !== val('spw2')) return show('비밀번호 확인이 일치하지 않습니다.');
+    const btn = document.getElementById('sbtn') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.textContent = '토큰 확인 중…';
+    try {
+      const r = await api('/api/setup', 'POST', { id: val('sid').trim(), password: val('spw'), token: val('stok').trim() });
+      session.configured = true;
+      session.loggedIn = true;
+      session.id = r.id;
+      session.source = 'blob';
+      toast('관리자를 만들었습니다. 환영합니다!');
+      location.hash = '#/';
+      route();
+    } catch (err) {
+      const d = err instanceof ApiError ? err.data : {};
+      if (d.error === 'already_configured') {
+        session.configured = true;
+        location.hash = '#/login';
+        return route();
+      }
+      show(d.message || (d.error === 'locked' ? `시도가 너무 많습니다. ${d.minutes}분 뒤 다시 시도하세요.` : errText(err)));
+      btn.disabled = false;
+      btn.textContent = '관리자 만들기';
+    }
+  });
+}
+
+// ---------- 프로필 (비밀번호·토큰 변경) ----------
+function viewProfile() {
+  leaveGuard = null;
+  document.title = '프로필 ‹ 크라임노트';
+  const envNote = session.source === 'env'
+    ? '<div class="notice warn">이 계정은 Netlify 환경 변수로 설정되어 있어 여기서 바꿀 수 없습니다. Netlify의 Environment variables에서 바꾸세요.</div>'
+    : '';
+  shell('profile', `
+    <div class="page-title"><h1>프로필</h1></div>${envNote}
+    <div class="dash" style="grid-template-columns:repeat(auto-fill,minmax(360px,1fr))">
+      <form class="postbox" id="pwForm"><h2>비밀번호 변경</h2><div class="inside" style="display:grid;gap:10px">
+        <div class="field"><label>현재 비밀번호</label><input type="password" id="pCur" autocomplete="current-password" required></div>
+        <div class="field"><label>새 비밀번호 (10자 이상)</label><input type="password" id="pNew" autocomplete="new-password" required></div>
+        <div class="field"><label>새 비밀번호 확인</label><input type="password" id="pNew2" autocomplete="new-password" required></div>
+        <span class="help" style="font-size:12px;color:var(--wp-muted)">바꾸면 다른 기기에서의 로그인은 모두 해제됩니다.</span>
+        <button class="btn btn-primary" style="justify-self:start">비밀번호 변경</button></div></form>
+      <form class="postbox" id="tkForm"><h2>깃허브 토큰 교체</h2><div class="inside" style="display:grid;gap:10px">
+        <div class="field"><label>현재 비밀번호</label><input type="password" id="tCur" autocomplete="current-password" required></div>
+        <div class="field"><label>새 깃허브 토큰</label><input type="password" id="tNew" autocomplete="off" required placeholder="github_pat_..."></div>
+        <span class="help" style="font-size:12px;color:var(--wp-muted)">토큰이 만료되면 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">새로 만들어</a> 여기서 바꾸세요.</span>
+        <button class="btn btn-primary" style="justify-self:start">토큰 교체</button></div></form>
+    </div>`);
+  const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+  const submit = (formId: string, payload: () => Record<string, string> | string, ok: string) =>
+    document.getElementById(formId)!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const p = payload();
+      if (typeof p === 'string') return toast(esc(p), true);
+      try {
+        await api('/api/account', 'POST', p);
+        toast(ok);
+        (document.getElementById(formId) as HTMLFormElement).reset();
+      } catch (err) {
+        const d = err instanceof ApiError ? err.data : {};
+        toast(esc(d.message || errText(err)), true);
+      }
+    });
+  submit('pwForm', () => (v('pNew') !== v('pNew2') ? '새 비밀번호 확인이 일치하지 않습니다.' : { currentPassword: v('pCur'), newPassword: v('pNew') }), '비밀번호를 바꿨습니다.');
+  submit('tkForm', () => ({ currentPassword: v('tCur'), token: v('tNew').trim() }), '깃허브 토큰을 교체했습니다.');
+}
+
 // ---------- 관리자 틀 ----------
 function shell(active: string, inner: string) {
   const m = (key: string, href: string, ico: string, txt: string) =>
@@ -165,7 +267,7 @@ function shell(active: string, inner: string) {
   app.innerHTML = `
     <div class="adminbar">
       <div><a class="ab-logo" href="#/">CN</a><a href="/" target="_blank">🏠 크라임노트</a><a href="#/new">＋ 새로 추가</a></div>
-      <div><span style="padding:0 8px">안녕하세요, ${esc(session.id)}님</span><button id="logout">로그아웃</button></div>
+      <div><a href="#/profile">안녕하세요, ${esc(session.id)}님</a><button id="logout">로그아웃</button></div>
     </div>
     <div class="shell">
       <nav class="sidemenu">
@@ -175,6 +277,7 @@ function shell(active: string, inner: string) {
           <a href="#/posts" class="${active === 'posts' ? 'on' : ''}">모든 글</a>
           <a href="#/new" class="${active === 'new' ? 'on' : ''}">새 글 추가</a>
         </div>
+        ${m('profile', '#/profile', '☺', '프로필')}
         ${m('seo', '/seo-check/', '◎', 'SEO 점검표')}
         ${m('site', '/', '↗', '사이트 보기')}
       </nav>
@@ -824,9 +927,10 @@ async function viewEditor(slug: string | null) {
     session.configured = r.configured;
     session.loggedIn = r.loggedIn;
     session.id = r.id || '';
+    session.source = r.source || '';
   } catch {
     session.configured = true;
   }
-  if (!session.loggedIn) location.hash = '#/login';
+  if (session.configured && !session.loggedIn) location.hash = '#/login';
   route();
 })();

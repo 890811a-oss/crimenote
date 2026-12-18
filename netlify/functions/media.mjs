@@ -5,8 +5,9 @@ const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'im
 const MAX_BYTES = 3 * 1024 * 1024;
 
 export default async (req) => {
-  const deny = requireAuth(req);
+  const { cfg, deny } = await requireAuth(req);
   if (deny) return deny;
+  const T = cfg.token;
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   try {
     const { name = 'image', type, data } = await req.json();
@@ -28,7 +29,7 @@ export default async (req) => {
     const r = await gh(`/contents/${encodePath(path)}`, {
       method: 'PUT',
       body: JSON.stringify({ message: `이미지 업로드: ${file}`, content: data, branch: BRANCH }),
-    });
+    }, T);
     if (!r.ok) return json({ error: 'github', status: r.status }, 502);
     return json({ ok: true, url: '/' + path.replace(/^public\//, '') });
   } catch (e) {
