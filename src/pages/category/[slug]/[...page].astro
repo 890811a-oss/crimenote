@@ -1,0 +1,61 @@
+---
+import type { GetStaticPaths, Page } from 'astro';
+import Base from '../../../layouts/Base.astro';
+import PostCard from '../../../components/PostCard.astro';
+import Sidebar from '../../../components/Sidebar.astro';
+import { CATEGORIES, POSTS_PER_PAGE, SITE_URL } from '../../../consts';
+import { getPosts, type Post } from '../../../utils';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const posts = await getPosts();
+  return CATEGORIES.flatMap((cat) =>
+    paginate(posts.filter((p) => p.data.category === cat.slug), {
+      params: { slug: cat.slug },
+      props: { cat },
+      pageSize: POSTS_PER_PAGE,
+    }),
+  );
+}) satisfies GetStaticPaths;
+
+interface Props { page: Page<Post>; cat: (typeof CATEGORIES)[number]; }
+const { page, cat } = Astro.props;
+const title = page.currentPage > 1 ? `${cat.name} (${page.currentPage}페이지)` : cat.name;
+const pageHref = (n: number) => (n === 1 ? `/category/${cat.slug}/` : `/category/${cat.slug}/${n}/`);
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '홈', item: SITE_URL + '/' },
+    { '@type': 'ListItem', position: 2, name: cat.name, item: `${SITE_URL}/category/${cat.slug}/` },
+  ],
+};
+---
+<Base title={title} description={cat.description} jsonLd={breadcrumb}>
+  <div class="wrap">
+    <section class="cat-hero">
+      <div class="eyebrow">{cat.label}</div>
+      <h1>{cat.name}</h1>
+      <p>{cat.description}</p>
+    </section>
+    <div class="layout">
+      <section class="sec">
+        <div class="sec-head"><h2>전체 글 {page.total}개</h2></div>
+        {page.data.length ? (
+          <div class="grid">{page.data.map((p) => <PostCard post={p} />)}</div>
+        ) : (
+          <p class="empty">이 카테고리의 글을 준비하고 있습니다.</p>
+        )}
+        {page.lastPage > 1 && (
+          <nav class="pager" aria-label="페이지 이동">
+            {page.url.prev && <a href={page.url.prev}>← 이전</a>}
+            {Array.from({ length: page.lastPage }, (_, i) => i + 1).map((n) =>
+              n === page.currentPage ? <span class="cur" aria-current="page">{n}</span> : <a href={pageHref(n)}>{n}</a>,
+            )}
+            {page.url.next && <a href={page.url.next}>다음 →</a>}
+          </nav>
+        )}
+      </section>
+      <div class="sec"><Sidebar /></div>
+    </div>
+  </div>
+</Base>

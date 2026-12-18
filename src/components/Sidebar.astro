@@ -1,0 +1,31 @@
+---
+import { CATEGORIES } from '../consts';
+import { getPosts, postUrl } from '../utils';
+import AdSlot from './AdSlot.astro';
+const posts = await getPosts();
+// '많이 본 리뷰'는 방문 통계가 없어 우선 추천 글 → 최신 글 순으로 보여줍니다.
+const popular = [...posts].sort((a, b) => Number(b.data.featured) - Number(a.data.featured)).slice(0, 5);
+const counts = Object.fromEntries(CATEGORIES.map((c) => [c.slug, posts.filter((p) => p.data.category === c.slug).length]));
+---
+<aside>
+  {popular.length > 0 && (
+    <div class="widget">
+      <h4>주목할 리뷰</h4>
+      <ol class="rank">
+        {popular.map((p, i) => (<li><b>{i + 1}</b><a href={postUrl(p)}>{p.data.workTitle ? `〈${p.data.workTitle}〉 ` : ''}{p.data.workTitle ? '리뷰' : p.data.title}</a></li>))}
+      </ol>
+    </div>
+  )}
+  <div class="widget">
+    <h4>카테고리</h4>
+    <div class="cats">
+      {CATEGORIES.map((c) => (<a href={`/category/${c.slug}/`}><span>{c.name}</span><span>{counts[c.slug]}</span></a>))}
+    </div>
+  </div>
+  <div class="widget note">
+    <h4>크라임노트의 원칙</h4>
+    <p>피해자를 존중합니다. 잔혹한 묘사와 현장 사진은 쓰지 않으며, 사실은 판결·공식 보도로만 확인합니다.</p>
+    <a href="/editorial-policy/">콘텐츠 원칙 전문 보기 →</a>
+  </div>
+  <AdSlot />
+</aside>

@@ -1,0 +1,159 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Sidebar from '../../components/Sidebar.astro';
+import PostCard from '../../components/PostCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { getCategory, SITE_NAME, SITE_URL } from '../../consts';
+import { getPosts, postUrl, stars, formatDate, readMinutes, type Post } from '../../utils';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, newer: posts[i - 1], older: posts[i + 1], all: posts },
+  }));
+}
+
+interface Props { post: Post; newer?: Post; older?: Post; all: Post[]; }
+const { post, newer, older, all } = Astro.props;
+const d = post.data;
+const cat = getCategory(d.category);
+const { Content, headings } = await render(post);
+const toc: { slug: string; text: string; children: { slug: string; text: string }[] }[] = [];
+for (const h of headings) {
+  if (h.depth === 2) toc.push({ slug: h.slug, text: h.text, children: [] });
+  else if (h.depth === 3 && toc.length) toc[toc.length - 1].children.push({ slug: h.slug, text: h.text });
+}
+const related = all.filter((p) => p.id !== post.id && p.data.category === d.category).slice(0, 3);
+const url = `${SITE_URL}${postUrl(post)}`;
+
+const itemType = d.category === 'book' ? 'Book' : d.category === 'film-drama' || d.category === 'documentary' ? 'Movie' : 'CreativeWork';
+const jsonLd: object[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '홈', item: SITE_URL + '/' },
+      { '@type': 'ListItem', position: 2, name: cat.name, item: `${SITE_URL}/category/${cat.slug}/` },
+      { '@type': 'ListItem', position: 3, name: d.title, item: url },
+    ],
+  },
+  d.workTitle && d.rating !== undefined
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Review',
+        name: d.title,
+        description: d.description,
+        url,
+        datePublished: d.pubDate.toISOString(),
+        dateModified: (d.updatedDate ?? d.pubDate).toISOString(),
+        author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL + '/' },
+        publisher: { '@type': 'Organization', name: SITE_NAME },
+        itemReviewed: { '@type': itemType, name: d.workTitle, ...(d.year ? { dateCreated: d.year } : {}) },
+        reviewRating: { '@type': 'Rating', ratingValue: d.rating, bestRating: 5, worstRating: 0 },
+      }
+    : {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: d.title,
+        description: d.description,
+        url,
+        datePublished: d.pubDate.toISOString(),
+        dateModified: (d.updatedDate ?? d.pubDate).toISOString(),
+        author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL + '/' },
+        publisher: { '@type': 'Organization', name: SITE_NAME },
+      },
+];
+---
+<Base title={d.title} description={d.description} type="article" jsonLd={jsonLd}>
+  <div class="wrap">
+    <div class="layout article-wrap">
+      <article>
+        <nav class="crumbs" aria-label="현재 위치">
+          <a href="/">홈</a><span>›</span><a href={`/category/${cat.slug}/`}>{cat.name}</a>
+        </nav>
+        <header class="article-head">
+          <div class="badge">{cat.name}</div>
+          <h1>{d.title}</h1>
+          <p class="lede">{d.description}</p>
+          <div class="meta">
+            <span>{SITE_NAME}</span>
+            <time datetime={d.pubDate.toISOString()}>{formatDate(d.pubDate)}</time>
+            {d.updatedDate && <span>수정 {formatDate(d.updatedDate)}</span>}
+            <span>{readMinutes(post.body)}분 읽기</span>
+          </div>
+        </header>
+
+        {d.example && (
+          <div class="example-note">※ 이 글은 사이트 구조를 확인하기 위한 <strong>예시 글</strong>입니다. 등장하는 작품과 사건은 모두 가상이며, 실제 운영 전에 삭제합니다.</div>
+        )}
+
+        {(d.workTitle || d.platform || d.runtime || d.rating !== undefined || d.level) && (
+          <dl class="infobox">
+            {d.workTitle && <div><dt>작품</dt><dd>{d.workTitle}{d.year ? ` (${d.year})` : ''}</dd></div>}
+            {d.platform && <div><dt>볼 수 있는 곳</dt><dd>{d.platform}</dd></div>}
+            {d.runtime && <div><dt>분량</dt><dd>{d.runtime}</dd></div>}
+            {d.level && <div><dt>묘사 수위</dt><dd>{d.level}</dd></div>}
+            {d.rating !== undefined && <div><dt>크라임노트 별점</dt><dd><span class="stars">{stars(d.rating)}</span> {d.rating.toFixed(1)}</dd></div>}
+          </dl>
+        )}
+        {d.oneLine && <p class="oneline">한 줄 평 — {d.oneLine}</p>}
+
+        {toc.length > 1 && (
+          <nav class="toc" aria-label="목차">
+            <strong>목차</strong>
+            <ol>{toc.map((h) => (
+              <li><a href={`#${h.slug}`}>{h.text}</a>
+                {h.children.length > 0 && <ul>{h.children.map((c) => <li><a href={`#${c.slug}`}>{c.text}</a></li>)}</ul>}
+              </li>
+            ))}</ol>
+          </nav>
+        )}
+
+        <AdSlot />
+        <div class="prose"><Content /></div>
+
+        {d.sources.length > 0 && (
+          <section class="sources">
+            <h2>참고한 자료</h2>
+            <ul>{d.sources.map((s) => <li>{s.url ? <a href={s.url} rel="nofollow noopener" target="_blank">{s.title}</a> : s.title}</li>)}</ul>
+          </section>
+        )}
+
+        {d.tags.length > 0 && <div class="tag-row">{d.tags.map((t) => <span class="pill">#{t}</span>)}</div>}
+
+        <div class="share">
+          <span>공유하기</span>
+          <button type="button" data-copy={url}>링크 복사</button>
+          <button type="button" data-share={url} data-title={d.title}>공유</button>
+        </div>
+
+        <nav class="prevnext" aria-label="이전 글, 다음 글">
+          {older ? <a href={postUrl(older)}><small>← 이전 글</small>{older.data.title}</a> : <span></span>}
+          {newer ? <a class="next" href={postUrl(newer)}><small>다음 글 →</small>{newer.data.title}</a> : <span></span>}
+        </nav>
+
+        {related.length > 0 && (
+          <section class="sec">
+            <div class="sec-head"><h2>같은 카테고리의 글</h2><a href={`/category/${cat.slug}/`}>더 보기 →</a></div>
+            <div class="grid">{related.map((p) => <PostCard post={p} />)}</div>
+          </section>
+        )}
+      </article>
+      <Sidebar />
+    </div>
+  </div>
+  <script>
+    document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = '복사됨'; }
+        catch { prompt('아래 주소를 복사하세요', b.dataset.copy); }
+      }),
+    );
+    document.querySelectorAll<HTMLButtonElement>('[data-share]').forEach((b) => {
+      if (!('share' in navigator)) { b.hidden = true; return; }
+      b.addEventListener('click', () => navigator.share({ title: b.dataset.title, url: b.dataset.share }).catch(() => {}));
+    });
+  </script>
+</Base>

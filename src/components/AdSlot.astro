@@ -1,0 +1,13 @@
+---
+// 광고 자리. ADSENSE_CLIENT가 비어 있으면 아무것도 표시하지 않습니다.
+// 승인 후 애드센스에서 '광고 단위'를 만들면 받은 slot 번호를 넣어 사용합니다.
+import { ADSENSE_CLIENT } from '../consts';
+interface Props { slot?: string; }
+const { slot } = Astro.props;
+---
+{ADSENSE_CLIENT && slot && (
+  <div class="adslot">
+    <ins class="adsbygoogle" style="display:block" data-ad-client={ADSENSE_CLIENT} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script is:inline>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+)}

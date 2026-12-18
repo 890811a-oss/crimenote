@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import PostCard from '../components/PostCard.astro';
+import { getPosts } from '../utils';
+const posts = await getPosts();
+---
+<Base title="검색" description="크라임노트의 리뷰와 해설을 작품명, 사건명, 키워드로 찾아보세요." noindex>
+  <div class="wrap page-wrap" style="max-width:1200px">
+    <h1>검색</h1>
+    <form class="search-big" action="/search/" method="get" role="search">
+      <label class="sr-only" for="q-page">검색어</label>
+      <input id="q-page" name="q" type="search" placeholder="작품명, 사건명, 키워드" />
+      <button type="submit">검색</button>
+    </form>
+    <p id="search-status" class="updated">전체 글 {posts.length}개</p>
+    <div class="grid" id="all-posts">{posts.map((p) => <div data-url={`/review/${p.id}/`}><PostCard post={p} /></div>)}</div>
+  </div>
+  <script>
+    const q = new URLSearchParams(location.search).get('q')?.trim() ?? '';
+    const input = document.getElementById('q-page') as HTMLInputElement;
+    const status = document.getElementById('search-status')!;
+    if (q) {
+      input.value = q;
+      fetch('/search-index.json').then((r) => r.json()).then((items: any[]) => {
+        const terms = q.toLowerCase().split(/\s+/);
+        const hits = new Set(items.filter((it) => {
+          const hay = `${it.t} ${it.d} ${it.w} ${it.c} ${it.g}`.toLowerCase();
+          return terms.every((t) => hay.includes(t));
+        }).map((it) => it.u));
+        document.querySelectorAll<HTMLElement>('#all-posts > [data-url]').forEach((el) => {
+          el.hidden = !hits.has(el.dataset.url!);
+        });
+        status.textContent = hits.size ? `'${q}' 검색 결과 ${hits.size}개` : `'${q}'에 대한 검색 결과가 없습니다.`;
+      });
+    }
+  </script>
+</Base>

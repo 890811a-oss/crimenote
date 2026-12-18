@@ -1,0 +1,12 @@
+---
+import Base from './Base.astro';
+interface Props { title: string; description: string; updated?: string; }
+const { title, description, updated } = Astro.props;
+---
+<Base title={title} description={description}>
+  <div class="wrap page-wrap">
+    <h1>{title}</h1>
+    {updated && <p class="updated">{updated}</p>}
+    <div class="prose"><slot /></div>
+  </div>
+</Base>

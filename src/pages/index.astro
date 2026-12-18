@@ -1,0 +1,74 @@
+---
+import Base from '../layouts/Base.astro';
+import Thumb from '../components/Thumb.astro';
+import PostCard from '../components/PostCard.astro';
+import Sidebar from '../components/Sidebar.astro';
+import { getCategory } from '../consts';
+import { getPosts, postUrl, stars, shortDate, readMinutes } from '../utils';
+
+const posts = await getPosts();
+const hero = posts.find((p) => p.data.featured) ?? posts[0];
+const side = posts.filter((p) => p !== hero).slice(0, 3);
+const latest = posts.slice(0, 9);
+---
+<Base>
+  <div class="wrap">
+    <h1 class="sr-only">크라임노트 — 범죄실화 다큐·영화·드라마·책 리뷰</h1>
+    {hero && (
+      <section class="hero" aria-label="추천 리뷰">
+        <div class="hero-grid">
+          <article class="feature">
+            <a href={postUrl(hero)} class="thumb scene" aria-hidden="true" tabindex="-1">
+              <div class="casefile"><div class="stamp">REVIEWED</div></div>
+              <div class="photo"><i></i></div>
+              <div class="pin" style="left:150px;top:44px"></div>
+              <div class="pin" style="left:555px;top:64px"></div>
+              <div class="thread" style="left:156px;top:50px;width:405px;transform:rotate(2.8deg)"></div>
+              <div class="tape">KEEP OUT · 크라임노트 · KEEP OUT · 크라임노트 · KEEP OUT · 크라임노트 · KEEP OUT · 크라임노트 · KEEP OUT</div>
+            </a>
+            <div class="body">
+              <div class="badge"><b>추천 리뷰</b> {getCategory(hero.data.category).name}</div>
+              <h2><a href={postUrl(hero)}>{hero.data.title}</a></h2>
+              <p>{hero.data.description}</p>
+              <div class="meta">
+                {hero.data.rating !== undefined && <span class="stars" aria-label={`별점 ${hero.data.rating}점`}>{stars(hero.data.rating)}</span>}
+                {hero.data.runtime && <span>{hero.data.runtime}</span>}
+                {hero.data.level && <span class="pill">수위: {hero.data.level}</span>}
+                <span>{shortDate(hero.data.pubDate)} · {readMinutes(hero.body)}분 읽기</span>
+              </div>
+            </div>
+          </article>
+          {side.length > 0 && (
+            <div class="side-list">
+              {side.map((p, i) => (
+                <article class="mini">
+                  <a href={postUrl(p)}><Thumb category={p.data.category} title={p.data.title} num={`0${i + 1}`} showRate={false} /></a>
+                  <div>
+                    <div class="cat-label">{getCategory(p.data.category).name}</div>
+                    <h3><a href={postUrl(p)}>{p.data.title}</a></h3>
+                    <div class="meta">
+                      {p.data.rating !== undefined && <span class="stars">{stars(p.data.rating)}</span>}
+                      <span>{readMinutes(p.body)}분 읽기</span>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    )}
+
+    <div class="layout">
+      <section class="sec" style="padding-top:6px">
+        <div class="sec-head"><h2>새로 올라온 리뷰</h2><a href="/search/">전체 보기 →</a></div>
+        {latest.length ? (
+          <div class="grid">{latest.map((p) => <PostCard post={p} />)}</div>
+        ) : (
+          <p class="empty">아직 등록된 글이 없습니다.</p>
+        )}
+      </section>
+      <div style="padding-top:6px"><Sidebar /></div>
+    </div>
+  </div>
+</Base>

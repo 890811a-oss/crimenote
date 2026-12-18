@@ -1,0 +1,22 @@
+---
+import Thumb from './Thumb.astro';
+import { getCategory } from '../consts';
+import { postUrl, type Post } from '../utils';
+interface Props { post: Post; }
+const { post } = Astro.props;
+const d = post.data;
+const cat = getCategory(d.category);
+---
+<article class="post">
+  <a href={postUrl(post)}><Thumb category={d.category} work={d.workTitle} title={d.title} rating={d.rating} /></a>
+  <div class="body">
+    <div class="cat-label">{cat.name}</div>
+    <h3><a href={postUrl(post)}>{d.title}</a></h3>
+    <p>{d.description}</p>
+    <div class="tags">
+      {d.platform && <span class="pill">{d.platform}</span>}
+      {d.level && <span class="pill">수위: {d.level}</span>}
+      {!d.platform && !d.level && <span class="pill">{cat.name}</span>}
+    </div>
+  </div>
+</article>

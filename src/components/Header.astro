@@ -1,0 +1,36 @@
+---
+import { CATEGORIES, SITE_NAME, SITE_TAGLINE } from '../consts';
+const path = Astro.url.pathname;
+const isOn = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+<input type="checkbox" id="menu-toggle" class="sr-only" aria-hidden="true" />
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label={`${SITE_NAME} 홈`}>
+      <div class="logo-mark">CN</div>
+      <div class="logo-text">크라임<span>노트</span></div>
+      <div class="logo-sub">{SITE_TAGLINE}</div>
+    </a>
+    <form class="search-form" action="/search/" method="get" role="search">
+      <label class="sr-only" for="q-top">검색어</label>
+      <input id="q-top" name="q" type="search" placeholder="작품명, 사건명 검색" />
+      <button type="submit" aria-label="검색">⌕</button>
+    </form>
+    <label class="menu-btn" for="menu-toggle" aria-label="메뉴 열기"><span></span><span></span><span></span></label>
+  </div>
+</header>
+<nav class="gnb" aria-label="카테고리">
+  <div class="wrap">
+    <div class="mobile-search">
+      <form class="search-form" action="/search/" method="get" role="search">
+        <label class="sr-only" for="q-m">검색어</label>
+        <input id="q-m" name="q" type="search" placeholder="작품명, 사건명 검색" />
+        <button type="submit" aria-label="검색">⌕</button>
+      </form>
+    </div>
+    <a href="/" class={isOn('/') ? 'on' : ''}>홈</a>
+    {CATEGORIES.map((c) => (
+      <a href={`/category/${c.slug}/`} class={isOn(`/category/${c.slug}/`) ? 'on' : ''}>{c.name}</a>
+    ))}
+  </div>
+</nav>

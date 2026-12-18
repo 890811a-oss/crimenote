@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import PostCard from '../components/PostCard.astro';
+import { getPosts } from '../utils';
+const posts = (await getPosts()).slice(0, 3);
+---
+<Base title="페이지를 찾을 수 없습니다" noindex>
+  <div class="wrap page-wrap" style="max-width:1200px">
+    <h1>사건 파일을 찾을 수 없습니다</h1>
+    <p class="updated">주소가 바뀌었거나 삭제된 페이지입니다. <a href="/" style="color:var(--red2)">홈으로 돌아가기</a> 또는 <a href="/search/" style="color:var(--red2)">검색</a>을 이용해 주세요.</p>
+    {posts.length > 0 && <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>}
+  </div>
+</Base>

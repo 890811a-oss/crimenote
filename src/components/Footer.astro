@@ -1,0 +1,19 @@
+---
+import { SITE_NAME } from '../consts';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <div>
+      <a class="logo" href="/"><div class="logo-mark">CN</div><div class="logo-text">크라임<span>노트</span></div></a>
+      <small>범죄실화 다큐·영화·책을 보고, 읽고, 정리합니다.<br />© {year} {SITE_NAME}. All rights reserved.</small>
+    </div>
+    <nav class="flinks" aria-label="사이트 정보">
+      <a href="/about/">소개</a>
+      <a href="/contact/">문의</a>
+      <a href="/privacy/">개인정보처리방침</a>
+      <a href="/terms/">이용약관</a>
+      <a href="/editorial-policy/">콘텐츠 원칙</a>
+    </nav>
+  </div>
+</footer>

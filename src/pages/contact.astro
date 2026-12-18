@@ -1,0 +1,19 @@
+---
+import Page from '../layouts/Page.astro';
+import { CONTACT_EMAIL } from '../consts';
+---
+<Page title="문의" description="크라임노트에 대한 문의, 정정 요청, 권리 침해 신고 방법을 안내합니다.">
+  <p>크라임노트에 대한 의견이나 문의는 아래 이메일로 보내 주세요.</p>
+  <p><strong>이메일:</strong> <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+
+  <h2>이런 내용을 보내 주세요</h2>
+  <ul>
+    <li><strong>정정 요청</strong> — 글에 사실과 다른 내용이 있다면, 해당 글 주소와 근거 자료를 함께 보내 주세요. 확인 후 빠르게 수정하고 수정 날짜를 글에 표시합니다.</li>
+    <li><strong>권리 침해 신고</strong> — 글이 본인이나 가족의 명예·사생활 등 권리를 침해한다고 판단되면 알려 주세요. 확인 즉시 해당 내용을 비공개 처리한 뒤 검토합니다.</li>
+    <li><strong>리뷰 제안</strong> — 다뤄 주었으면 하는 작품이나 책이 있다면 추천해 주세요.</li>
+    <li><strong>기타 문의</strong> — 사이트 이용과 관련된 문의</li>
+  </ul>
+
+  <h2>답변 안내</h2>
+  <p>보내 주신 메일은 순서대로 확인하며, 가능한 한 빠르게 답변드리겠습니다. 문의 과정에서 받은 이메일 주소와 내용은 답변 목적으로만 사용하며, 자세한 내용은 <a href="/privacy/">개인정보처리방침</a>을 참고해 주세요.</p>
+</Page>
