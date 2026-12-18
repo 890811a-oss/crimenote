@@ -1,0 +1,72 @@
+# 크라임노트 관리자 화면(/admin) 설정
+backend:
+  name: github
+  repo: 890811a-oss/crimenote
+  branch: main
+  commit_messages:
+    create: "글 추가: {{slug}}"
+    update: "글 수정: {{slug}}"
+    delete: "글 삭제: {{slug}}"
+    uploadMedia: "이미지 업로드: {{path}}"
+    deleteMedia: "이미지 삭제: {{path}}"
+
+site_url: https://crimenote.netlify.app
+display_url: https://crimenote.netlify.app
+logo_url: /favicon.svg
+
+media_folder: public/images/uploads
+public_folder: /images/uploads
+
+collections:
+  - name: posts
+    label: 리뷰·글
+    label_singular: 글
+    description: 크라임노트의 모든 글입니다. '새 글'을 눌러 작성하세요. 저장하면 1~2분 뒤 사이트에 반영됩니다.
+    folder: src/content/posts
+    extension: md
+    format: frontmatter
+    create: true
+    delete: true
+    slug:
+      editable: [create]
+    summary: "{{title}} · {{pubDate | date('YYYY-MM-DD')}}"
+    sortable_fields:
+      fields: [pubDate, title, category, rating]
+      default:
+        field: pubDate
+        direction: descending
+    preview_path: "review/{{slug}}/"
+    fields:
+      - { name: title, label: 제목, widget: string, hint: "검색 결과에 그대로 나옵니다. 예) 〈작품명〉 리뷰 — 핵심을 말하는 부제" }
+      - { name: description, label: 요약, widget: text, hint: "카드와 검색 결과에 보이는 요약입니다. 80~120자 권장" }
+      - name: category
+        label: 카테고리
+        widget: select
+        options:
+          - { label: 다큐 리뷰, value: documentary }
+          - { label: 영화·드라마 리뷰, value: film-drama }
+          - { label: 책 리뷰, value: book }
+          - { label: 사건 해설, value: case-note }
+          - { label: 범죄심리 노트, value: psychology }
+      - { name: pubDate, label: 발행일, widget: datetime, format: YYYY-MM-DD, time_format: false }
+      - { name: updatedDate, label: 수정일, widget: datetime, format: YYYY-MM-DD, time_format: false, required: false, hint: "글을 고쳤을 때만 입력" }
+      - { name: workTitle, label: 작품명, widget: string, required: false, hint: "리뷰가 아니면 비워 두세요" }
+      - { name: year, label: 공개 연도, widget: string, required: false }
+      - { name: rating, label: 별점, widget: number, value_type: float, min: 0, max: 5, step: 0.5, required: false, hint: "0~5, 0.5 단위" }
+      - { name: platform, label: 볼 수 있는 곳, widget: string, required: false, hint: "예) 넷플릭스, 서점" }
+      - { name: runtime, label: 분량, widget: string, required: false, hint: "예) 4부작 · 각 50분 / 312쪽" }
+      - { name: level, label: 묘사 수위, widget: select, options: [낮음, 보통, 높음], required: false }
+      - { name: oneLine, label: 한 줄 평, widget: string, required: false }
+      - { name: tags, label: 태그, widget: list, required: false, hint: "쉼표로 구분" }
+      - name: sources
+        label: 참고한 자료
+        label_singular: 자료
+        widget: list
+        required: false
+        hint: "판결문·공식 보도 등 사실 확인에 쓴 자료"
+        fields:
+          - { name: title, label: 자료 제목, widget: string }
+          - { name: url, label: 주소, widget: string, required: false }
+      - { name: featured, label: 첫 화면 추천 글, widget: boolean, default: false, required: false, hint: "켜면 첫 화면 큰 카드에 나옵니다. 하나만 켜 두세요" }
+      - { name: draft, label: 임시 저장(비공개), widget: boolean, default: false, required: false, hint: "켜면 사이트에 공개되지 않습니다" }
+      - { name: body, label: 본문, widget: markdown, hint: "큰 제목은 '제목 2', 작은 제목은 '제목 3'을 쓰세요. 제목 1은 쓰지 않습니다" }
