@@ -3,38 +3,16 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { getCategory } from '../consts';
+import { seoChecks } from '../lib/seo';
 
 const all = (await getCollection('posts')).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-const strip = (md = '') => md.replace(/```[\s\S]*?```/g, '').replace(/[#>*_`\[\]()!|-]/g, ' ');
-const has = (text: string | undefined, kw: string) => !!text && text.toLowerCase().includes(kw.toLowerCase());
-
-type Check = { label: string; ok: boolean | null; note?: string };
 const rows = all.map((p) => {
   const d = p.data;
-  const body = p.body ?? '';
-  const kw = d.seo?.keyword?.trim() ?? '';
-  const title = d.seo?.title || d.title;
-  const desc = d.seo?.description || d.description;
-  const firstPara = strip(body.split(/\n\s*\n/).find((b) => b.trim() && !b.trim().startsWith('#')) ?? '');
-  const h2s = [...body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1]);
-  const chars = strip(body).replace(/\s+/g, '').length;
-  const needsSources = ['documentary', 'film-drama', 'case-note'].includes(d.category);
-  const checks: Check[] = [
-    { label: '핵심 키워드 입력', ok: !!kw, note: kw || '없음' },
-    { label: '키워드 → 검색용 제목', ok: kw ? has(title, kw) : null },
-    { label: '키워드 → 검색용 설명', ok: kw ? has(desc, kw) : null },
-    { label: '키워드 → 첫 문단', ok: kw ? has(firstPara, kw) : null },
-    { label: '키워드 → 소제목(H2)', ok: kw ? h2s.some((h) => has(h, kw)) : null },
-    { label: '제목 길이 15~40자', ok: title.length >= 15 && title.length <= 40, note: `${title.length}자` },
-    { label: '설명 길이 70~130자', ok: desc.length >= 70 && desc.length <= 130, note: `${desc.length}자` },
-    { label: '본문 1,500자 이상', ok: chars >= 1500, note: `${chars.toLocaleString()}자` },
-    { label: '소제목(H2) 3개 이상', ok: h2s.length >= 3, note: `${h2s.length}개` },
-    { label: '참고 자료 표기', ok: needsSources ? d.sources.length > 0 : null, note: needsSources ? `${d.sources.length}개` : '해당 없음' },
-    { label: '본문에 H1(# 제목) 없음', ok: !/^#\s+/m.test(body) },
-  ];
-  const scored = checks.filter((c) => c.ok !== null);
-  const score = Math.round((scored.filter((c) => c.ok).length / scored.length) * 100);
+  const { checks, score } = seoChecks({
+    title: d.title, description: d.description, category: d.category, body: p.body ?? '',
+    sourcesCount: d.sources.length, seo: d.seo,
+  });
   return { p, d, checks, score };
 });
 ---

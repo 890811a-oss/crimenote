@@ -20,7 +20,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       filter: (page) =>
-        !page.includes('/search/') && !page.includes('/seo-check/') && !hiddenPaths.some((p) => page.endsWith(p)),
+        !page.includes('/search/') && !page.includes('/seo-check/') && !page.includes('/admin/') && !hiddenPaths.some((p) => page.endsWith(p)),
     }),
   ],
 });
