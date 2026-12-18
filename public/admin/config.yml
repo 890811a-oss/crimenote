@@ -3,6 +3,7 @@ backend:
   name: github
   repo: 890811a-oss/crimenote
   branch: main
+  auth_methods: [token]
   commit_messages:
     create: "글 추가: {{slug}}"
     update: "글 수정: {{slug}}"
