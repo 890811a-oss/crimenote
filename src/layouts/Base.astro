@@ -13,11 +13,12 @@ interface Props {
   type?: 'website' | 'article';
   jsonLd?: object | object[];
   noindex?: boolean;
+  image?: string;
 }
-const { title, description = SITE_DESCRIPTION, type = 'website', jsonLd, noindex = false } = Astro.props;
+const { title, description = SITE_DESCRIPTION, type = 'website', jsonLd, noindex = false, image } = Astro.props;
 const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} | 범죄실화 콘텐츠 리뷰 아카이브`;
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
-const ogImage = new URL('/og-default.png', SITE_URL).href;
+const ogImage = new URL(image || '/og-default.png', SITE_URL).href;
 const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 <!doctype html>

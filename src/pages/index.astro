@@ -42,7 +42,7 @@ const latest = posts.slice(0, 9);
             <div class="side-list">
               {side.map((p, i) => (
                 <article class="mini">
-                  <a href={postUrl(p)}><Thumb category={p.data.category} title={p.data.title} num={`0${i + 1}`} showRate={false} /></a>
+                  <a href={postUrl(p)}><Thumb category={p.data.category} title={p.data.title} num={p.data.seo?.image ? undefined : `0${i + 1}`} showRate={false} image={p.data.seo?.image} /></a>
                   <div>
                     <div class="cat-label">{getCategory(p.data.category).name}</div>
                     <h3><a href={postUrl(p)}>{p.data.title}</a></h3>

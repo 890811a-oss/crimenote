@@ -22,6 +22,16 @@ const posts = defineCollection({
     featured: z.boolean().default(false),
     draft: z.boolean().default(false),
     example: z.boolean().default(false),
+    // 검색 최적화 (비워 두면 제목·요약·기본 이미지를 사용)
+    seo: z
+      .object({
+        title: z.string().optional(),
+        description: z.string().optional(),
+        keyword: z.string().optional(),
+        image: z.string().optional(),
+        noindex: z.boolean().optional(),
+      })
+      .optional(),
   }),
 });
 

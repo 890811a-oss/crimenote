@@ -27,6 +27,8 @@ for (const h of headings) {
 }
 const related = all.filter((p) => p.id !== post.id && p.data.category === d.category).slice(0, 3);
 const url = `${SITE_URL}${postUrl(post)}`;
+const seoTitle = d.seo?.title || d.title;
+const seoDesc = d.seo?.description || d.description;
 
 const itemType = d.category === 'book' ? 'Book' : d.category === 'film-drama' || d.category === 'documentary' ? 'Movie' : 'CreativeWork';
 const jsonLd: object[] = [
@@ -44,8 +46,9 @@ const jsonLd: object[] = [
         '@context': 'https://schema.org',
         '@type': 'Review',
         name: d.title,
-        description: d.description,
+        description: seoDesc,
         url,
+        ...(d.seo?.image ? { image: new URL(d.seo.image, SITE_URL).href } : {}),
         datePublished: d.pubDate.toISOString(),
         dateModified: (d.updatedDate ?? d.pubDate).toISOString(),
         author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL + '/' },
@@ -57,8 +60,9 @@ const jsonLd: object[] = [
         '@context': 'https://schema.org',
         '@type': 'Article',
         headline: d.title,
-        description: d.description,
+        description: seoDesc,
         url,
+        ...(d.seo?.image ? { image: new URL(d.seo.image, SITE_URL).href } : {}),
         datePublished: d.pubDate.toISOString(),
         dateModified: (d.updatedDate ?? d.pubDate).toISOString(),
         author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL + '/' },
@@ -66,7 +70,7 @@ const jsonLd: object[] = [
       },
 ];
 ---
-<Base title={d.title} description={d.description} type="article" jsonLd={jsonLd}>
+<Base title={seoTitle} description={seoDesc} type="article" jsonLd={jsonLd} image={d.seo?.image} noindex={d.seo?.noindex}>
   <div class="wrap">
     <div class="layout article-wrap">
       <article>

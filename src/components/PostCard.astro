@@ -8,7 +8,7 @@ const d = post.data;
 const cat = getCategory(d.category);
 ---
 <article class="post">
-  <a href={postUrl(post)}><Thumb category={d.category} work={d.workTitle} title={d.title} rating={d.rating} /></a>
+  <a href={postUrl(post)}><Thumb category={d.category} work={d.workTitle} title={d.title} rating={d.rating} image={d.seo?.image} /></a>
   <div class="body">
     <div class="cat-label">{cat.name}</div>
     <h3><a href={postUrl(post)}>{d.title}</a></h3>

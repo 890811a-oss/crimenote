@@ -68,6 +68,18 @@ collections:
         fields:
           - { name: title, label: 자료 제목, widget: string }
           - { name: url, label: 주소, widget: string, required: false }
+      - name: seo
+        label: SEO 설정
+        widget: object
+        collapsed: true
+        required: false
+        hint: "비워 두면 제목·요약·기본 이미지를 씁니다. 점검 결과는 사이트주소/seo-check/ 에서 확인"
+        fields:
+          - { name: keyword, label: 핵심 키워드, widget: string, required: false, hint: "이 글로 노출되고 싶은 검색어 1개. 예) 침묵의 목격자 후기 (태그로 출력되지 않고 점검용으로만 씁니다)" }
+          - { name: title, label: 검색용 제목, widget: string, required: false, hint: "구글 검색 결과 제목. 15~40자 권장, 핵심 키워드를 앞쪽에" }
+          - { name: description, label: 검색용 설명, widget: text, required: false, hint: "검색 결과 아래 설명문. 70~130자 권장, 핵심 키워드 포함" }
+          - { name: image, label: 대표 이미지, widget: image, required: false, hint: "공유 미리보기·카드 썸네일. 가로형(1200×630) 권장. 포스터·스틸컷 금지" }
+          - { name: noindex, label: 검색 제외, widget: boolean, default: false, required: false, hint: "켜면 구글 등 검색에 노출되지 않습니다" }
       - { name: featured, label: 첫 화면 추천 글, widget: boolean, default: false, required: false, hint: "켜면 첫 화면 큰 카드에 나옵니다. 하나만 켜 두세요" }
       - { name: draft, label: 임시 저장(비공개), widget: boolean, default: false, required: false, hint: "켜면 사이트에 공개되지 않습니다" }
       - { name: body, label: 본문, widget: markdown, hint: "큰 제목은 '제목 2', 작은 제목은 '제목 3'을 쓰세요. 제목 1은 쓰지 않습니다" }

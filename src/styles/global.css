@@ -57,6 +57,7 @@ img { max-width: 100%; height: auto; }
 .thumb::before { content: ''; position: absolute; inset: 0; background:
   repeating-linear-gradient(0deg, transparent 0 23px, rgba(255,255,255,.025) 23px 24px),
   repeating-linear-gradient(90deg, transparent 0 23px, rgba(255,255,255,.025) 23px 24px); }
+.thumb .t-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .thumb .t-work { position: absolute; left: 16px; right: 16px; top: 50%; transform: translateY(-60%); font-size: 18px; font-weight: 800; color: rgba(232,230,225,.85); line-height: 1.35; letter-spacing: -0.3px; }
 .thumb .t-label { position: absolute; left: 16px; bottom: 12px; font-size: 11px; letter-spacing: 2px; color: var(--dim); font-weight: 700; }
 .thumb .t-rate { position: absolute; right: 12px; top: 12px; background: rgba(0,0,0,.6); border: 1px solid var(--line); font-size: 12px; padding: 2px 8px; border-radius: 4px; color: var(--tape); }

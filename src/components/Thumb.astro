@@ -1,14 +1,15 @@
 ---
 import { getCategory } from '../consts';
-interface Props { category: string; work?: string; title: string; rating?: number; num?: string; showRate?: boolean; }
-const { category, work, title, rating, num, showRate = true } = Astro.props;
+interface Props { category: string; work?: string; title: string; rating?: number; num?: string; showRate?: boolean; image?: string; }
+const { category, work, title, rating, num, showRate = true, image } = Astro.props;
 const cat = getCategory(category);
 const text = work ?? title;
 ---
 <div class="thumb" aria-hidden="true">
+  {image && <img class="t-img" src={image} alt="" loading="lazy" />}
   <span class="t-bar"></span>
   {num && <span class="num">{num}</span>}
-  {!num && <span class="t-work">{text.length > 28 ? text.slice(0, 28) + '…' : text}</span>}
+  {!num && !image && <span class="t-work">{text.length > 28 ? text.slice(0, 28) + '…' : text}</span>}
   {showRate && <span class="t-rate">{rating !== undefined ? `★ ${rating.toFixed(1)}` : cat.slug === 'case-note' ? '해설' : '노트'}</span>}
   {!num && <span class="t-label">{cat.label}</span>}
 </div>
